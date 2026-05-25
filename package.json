@@ -1,8 +1,8 @@
 {
-  "name": "xingfu-coagent",
+  "name": "xingfuagent",
   "private": true,
   "version": "0.1.0",
-  "description": "COAgent 原型 — 基于 Claude Agent SDK 的多用户智能体平台",
+  "description": "XingfuAgent 原型 — 基于 Claude Agent SDK 的多用户智能体平台",
   "workspaces": [
     "server",
     "web"

@@ -13,7 +13,7 @@ import { DATA_DIR } from "./store.js";
  * Two layers of isolation:
  *  1. OS sandbox: on Linux with `bwrap` available, the agent's Bash tool is
  *     wrapped so the process can only see its own project dir (mirrors the
- *     COAgent platform shown in the reference screenshots).
+ *     XingfuAgent platform shown in the reference screenshots).
  *  2. Path guard: `assertInside()` rejects any tool input whose resolved path
  *     escapes the project root. This is the portable fallback used on macOS
  *     for the MVP demo, and a defence-in-depth check everywhere.

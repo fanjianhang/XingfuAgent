@@ -233,5 +233,5 @@ app.post("/api/conversations/:id/chat", async (req, res) => {
 
 const PORT = Number(process.env.PORT ?? 8787);
 app.listen(PORT, () => {
-  console.log(`COAgent server on http://localhost:${PORT}  (isolation: ${isolationMode()})`);
+  console.log(`XingfuAgent server on http://localhost:${PORT}  (isolation: ${isolationMode()})`);
 });

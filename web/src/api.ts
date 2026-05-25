@@ -20,8 +20,8 @@ export interface Message {
 export interface FileEntry { name: string; path: string; size: number; isDir: boolean; updatedAt: number }
 export interface Meta { models: ModelOption[]; skills: Skill[]; isolation: "bwrap" | "path-guard" }
 
-let userId = localStorage.getItem("coagent.userId") ?? "";
-export function setUserId(id: string) { userId = id; localStorage.setItem("coagent.userId", id); }
+let userId = localStorage.getItem("xingfu.userId") ?? "";
+export function setUserId(id: string) { userId = id; localStorage.setItem("xingfu.userId", id); }
 export function getUserId() { return userId; }
 
 async function req<T>(path: string, init: RequestInit = {}): Promise<T> {

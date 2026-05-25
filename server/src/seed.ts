@@ -23,8 +23,8 @@ db.users.push(xingfu, lisi);
 
 const skills: Skill[] = [
   {
-    id: "coagent-assistant",
-    name: "COAgent 小助理",
+    id: "xingfu-assistant",
+    name: "XingfuAgent 小助理",
     description: "平台通用助理，回答关于平台与工作区文件的问题",
     systemPrompt: "作为通用助理，优先阅读工作区文件后再回答，回答务必基于证据。",
     allowedTools: ["Read", "Glob", "Grep"],
@@ -72,7 +72,7 @@ const conv: Conversation = {
   ownerId: xingfu.id,
   title: "帮我看下我开通了 ercp 吗",
   model: MODELS[1].id,
-  skillIds: ["coagent-assistant", "audit-knowledge", "audit-analysis"],
+  skillIds: ["xingfu-assistant", "audit-knowledge", "audit-analysis"],
   createdAt: now,
   updatedAt: now,
 };
@@ -83,10 +83,10 @@ persist();
 // --- workspace files ---
 const dir = projectDir(proj.id);
 writeFileSync(
-  join(dir, "COAgent平台介绍.md"),
-  `# COAgent 平台介绍
+  join(dir, "XingfuAgent平台介绍.md"),
+  `# XingfuAgent 平台介绍
 
-COAgent 是基于 Claude Agent SDK 构建的企业智能体平台。
+XingfuAgent 是基于 Claude Agent SDK 构建的企业智能体平台。
 
 ## 能力
 - 多项目工作区，文件权限按项目隔离（生产环境使用 bwrap 沙箱）

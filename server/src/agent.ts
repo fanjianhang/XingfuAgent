@@ -41,7 +41,7 @@ function makePermissionGuard(projectId: string) {
 
 function buildSystemPrompt(skills: Skill[]): string {
   const base =
-    "你是 COAgent 智能体平台的助理。你只能访问当前项目工作区内的文件，" +
+    "你是 XingfuAgent 智能体平台的助理。你只能访问当前项目工作区内的文件，" +
     "请用简洁的中文回答，必要时使用工具读取或检索工作区文件后再下结论。";
   if (skills.length === 0) return base;
   const skillText = skills
@@ -95,7 +95,7 @@ export async function* runAgent(opts: RunOptions): AsyncGenerator<AgentEvent> {
       resume: opts.resumeSessionId,
       // On Linux, confine Bash to the project dir via bubblewrap.
       ...(bwrapAvailable()
-        ? { env: { ...process.env, COAGENT_BWRAP_PREFIX: bwrapPrefix(opts.projectId) } }
+        ? { env: { ...process.env, XINGFU_BWRAP_PREFIX: bwrapPrefix(opts.projectId) } }
         : {}),
     },
   });

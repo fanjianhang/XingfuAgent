@@ -1,4 +1,4 @@
-# COAgent 原型
+# XingfuAgent 原型
 
 基于 **Claude Agent SDK** 的多用户智能体平台原型，参考截图复刻。聚焦三件事：
 
@@ -9,7 +9,7 @@
 ## 技术栈
 
 - 后端：Node + TypeScript + Express，`@anthropic-ai/claude-agent-sdk`，SSE 流式
-- 前端：React + Vite + TypeScript（零 UI 库，纯 CSS 复刻 COAgent 界面）
+- 前端：React + Vite + TypeScript（零 UI 库，纯 CSS 复刻 XingfuAgent 界面）
 - 存储：单文件 JSON（`server/data/db.json`），原型够用
 
 ## 快速开始
