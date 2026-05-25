@@ -40,7 +40,20 @@ export function Sidebar(props: {
 
   return (
     <div className="sidebar">
-      <div className="logo"><span className="mark">◎</span> COAgent</div>
+      <div className="logo">
+        <img
+          className="logo-img"
+          src="/logo.png"
+          alt="XingfuAgent"
+          onError={(e) => {
+            const img = e.currentTarget;
+            img.style.display = "none";
+            (img.nextElementSibling as HTMLElement | null)?.style.removeProperty("display");
+          }}
+        />
+        <span className="mark" style={{ display: "none" }}>◎</span>
+        XingfuAgent
+      </div>
       <button className="nav-item" onClick={() => { props.setActiveConv(undefined); props.setView("chat"); }}>
         <span className="nav-icon">✎</span>新建聊天
       </button>
