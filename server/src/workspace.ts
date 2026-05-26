@@ -1,5 +1,14 @@
-import { existsSync, mkdirSync, readdirSync, statSync, readFileSync } from "node:fs";
-import { resolve, relative, isAbsolute, join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  renameSync,
+} from "node:fs";
+import { resolve, relative, isAbsolute, join, dirname } from "node:path";
 import { execSync } from "node:child_process";
 import { DATA_DIR } from "./store.js";
 
@@ -100,6 +109,31 @@ export function readFileSafe(projectId: string, relPath: string): {
     return { type: "text", content: readFileSync(abs, "utf8"), size: st.size };
   }
   return { type: "binary", size: st.size };
+}
+
+/** Save uploaded bytes into the project workspace (path-guarded). */
+export function saveUpload(projectId: string, filename: string, data: Buffer): FileEntry {
+  // strip any directory components from the client-supplied name for safety
+  const safeName = filename.replace(/[/\\]/g, "_").replace(/^\.+/, "") || "file";
+  const abs = assertInside(projectId, safeName);
+  mkdirSync(dirname(abs), { recursive: true });
+  writeFileSync(abs, data);
+  const st = statSync(abs);
+  return { name: safeName, path: safeName, size: st.size, isDir: false, updatedAt: st.mtimeMs };
+}
+
+export function deleteFile(projectId: string, relPath: string): void {
+  const abs = assertInside(projectId, relPath);
+  rmSync(abs, { recursive: true, force: true });
+}
+
+export function renameFile(projectId: string, from: string, to: string): FileEntry {
+  const absFrom = assertInside(projectId, from);
+  const safeTo = to.replace(/[/\\]/g, "_").replace(/^\.+/, "") || "file";
+  const absTo = assertInside(projectId, safeTo);
+  renameSync(absFrom, absTo);
+  const st = statSync(absTo);
+  return { name: safeTo, path: safeTo, size: st.size, isDir: st.isDirectory(), updatedAt: st.mtimeMs };
 }
 
 /**

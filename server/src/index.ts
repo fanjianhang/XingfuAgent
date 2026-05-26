@@ -1,14 +1,31 @@
 import express from "express";
 import cors from "cors";
+import multer from "multer";
 import { nanoid } from "nanoid";
-import { getDB, persist, MODELS } from "./store.js";
-import { isolationMode, listFiles, readFileSafe } from "./workspace.js";
+import { getDB, persist, MODELS, PLUGINS, AUTOMATIONS } from "./store.js";
+import {
+  isolationMode,
+  listFiles,
+  readFileSafe,
+  saveUpload,
+  deleteFile,
+  renameFile,
+} from "./workspace.js";
 import { runAgent } from "./agent.js";
-import type { Conversation, Message, Project, StepBlock, User } from "./types.js";
+import type {
+  Agent,
+  Conversation,
+  Message,
+  Project,
+  Skill,
+  StepBlock,
+  User,
+} from "./types.js";
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: "2mb" }));
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
 const db = getDB();
 
@@ -34,7 +51,87 @@ function ownProject(user: User, projectId: string): Project | undefined {
 
 // --- meta ---
 app.get("/api/meta", (_req, res) => {
-  res.json({ models: MODELS, skills: db.skills, isolation: isolationMode() });
+  res.json({
+    models: MODELS,
+    skills: db.skills,
+    agents: db.agents,
+    plugins: PLUGINS,
+    automations: AUTOMATIONS,
+    isolation: isolationMode(),
+  });
+});
+
+// --- skills CRUD ---
+app.get("/api/skills", (_req, res) => res.json(db.skills));
+
+app.post("/api/skills", (req, res) => {
+  const { name, description, systemPrompt, allowedTools } = req.body ?? {};
+  if (!name) return res.status(400).json({ error: "name 必填" });
+  const s: Skill = {
+    id: nanoid(8),
+    name,
+    description: description ?? "",
+    systemPrompt: systemPrompt ?? "",
+    allowedTools: Array.isArray(allowedTools) ? allowedTools : ["Read", "Glob", "Grep"],
+  };
+  db.skills.push(s);
+  persist();
+  res.json(s);
+});
+
+app.patch("/api/skills/:id", (req, res) => {
+  const s = db.skills.find((x) => x.id === req.params.id);
+  if (!s) return res.status(404).json({ error: "未找到技能" });
+  for (const k of ["name", "description", "systemPrompt"] as const)
+    if (typeof req.body?.[k] === "string") s[k] = req.body[k];
+  if (Array.isArray(req.body?.allowedTools)) s.allowedTools = req.body.allowedTools;
+  persist();
+  res.json(s);
+});
+
+app.delete("/api/skills/:id", (req, res) => {
+  db.skills = db.skills.filter((x) => x.id !== req.params.id);
+  db.conversations.forEach((c) => (c.skillIds = c.skillIds.filter((id) => id !== req.params.id)));
+  persist();
+  res.json({ ok: true });
+});
+
+// --- agents CRUD ---
+app.get("/api/agents", (_req, res) => res.json(db.agents));
+
+app.post("/api/agents", (req, res) => {
+  const { name, description, systemPrompt, model, skillIds } = req.body ?? {};
+  if (!name) return res.status(400).json({ error: "name 必填" });
+  const a: Agent = {
+    id: nanoid(8),
+    name,
+    description: description ?? "",
+    systemPrompt: systemPrompt ?? "",
+    model: model ?? MODELS[1].id,
+    skillIds: Array.isArray(skillIds) ? skillIds : [],
+    createdAt: Date.now(),
+  };
+  db.agents.push(a);
+  persist();
+  res.json(a);
+});
+
+app.patch("/api/agents/:id", (req, res) => {
+  const a = db.agents.find((x) => x.id === req.params.id);
+  if (!a) return res.status(404).json({ error: "未找到智能体" });
+  for (const k of ["name", "description", "systemPrompt", "model"] as const)
+    if (typeof req.body?.[k] === "string") a[k] = req.body[k];
+  if (Array.isArray(req.body?.skillIds)) a.skillIds = req.body.skillIds;
+  persist();
+  res.json(a);
+});
+
+app.delete("/api/agents/:id", (req, res) => {
+  const a = db.agents.find((x) => x.id === req.params.id);
+  if (a?.builtin) return res.status(400).json({ error: "内置智能体不可删除" });
+  db.agents = db.agents.filter((x) => x.id !== req.params.id);
+  persist();
+  res.json({ ok: true });
 });
 
 // --- users (admin / switcher) ---
@@ -102,6 +199,8 @@ app.post("/api/projects/:projectId/conversations", (req, res) => {
     title: req.body?.title ?? "新会话",
     model: req.body?.model ?? u.defaultModel,
     skillIds: req.body?.skillIds ?? db.skills.map((s) => s.id),
+    agentId: req.body?.agentId,
+    pluginIds: req.body?.pluginIds ?? PLUGINS.filter((p) => p.enabledByDefault).map((p) => p.id),
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -117,6 +216,13 @@ app.patch("/api/conversations/:id", (req, res) => {
   if (!c || c.ownerId !== u.id) return res.status(404).json({ error: "未找到会话" });
   if (typeof req.body?.model === "string") c.model = req.body.model;
   if (Array.isArray(req.body?.skillIds)) c.skillIds = req.body.skillIds;
+  if (Array.isArray(req.body?.pluginIds)) c.pluginIds = req.body.pluginIds;
+  if ("agentId" in (req.body ?? {})) {
+    c.agentId = req.body.agentId || undefined;
+    // adopting an agent applies its model + skills as a starting point
+    const ag = db.agents.find((a) => a.id === c.agentId);
+    if (ag) { c.model = ag.model; c.skillIds = [...ag.skillIds]; }
+  }
   if (typeof req.body?.title === "string") c.title = req.body.title;
   persist();
   res.json(c);
@@ -149,6 +255,72 @@ app.get("/api/projects/:projectId/file", (req, res) => {
   } catch (e) {
     res.status(400).json({ error: (e as Error).message });
   }
+});
+
+app.post("/api/projects/:projectId/files", upload.single("file"), (req, res) => {
+  const u = requireUser(req, res);
+  if (!u) return;
+  if (!ownProject(u, req.params.projectId))
+    return res.status(403).json({ error: "无权访问该项目" });
+  const f = (req as express.Request & { file?: Express.Multer.File }).file;
+  if (!f) return res.status(400).json({ error: "缺少文件" });
+  // multer decodes originalname as latin1; restore UTF-8 for non-ASCII names
+  const name = Buffer.from(f.originalname, "latin1").toString("utf8");
+  try {
+    res.json(saveUpload(req.params.projectId, name, f.buffer));
+  } catch (e) {
+    res.status(400).json({ error: (e as Error).message });
+  }
+});
+
+app.delete("/api/projects/:projectId/file", (req, res) => {
+  const u = requireUser(req, res);
+  if (!u) return;
+  if (!ownProject(u, req.params.projectId))
+    return res.status(403).json({ error: "无权访问该项目" });
+  try {
+    deleteFile(req.params.projectId, String(req.query.path ?? ""));
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ error: (e as Error).message });
+  }
+});
+
+app.post("/api/projects/:projectId/file/rename", (req, res) => {
+  const u = requireUser(req, res);
+  if (!u) return;
+  if (!ownProject(u, req.params.projectId))
+    return res.status(403).json({ error: "无权访问该项目" });
+  try {
+    res.json(renameFile(req.params.projectId, req.body?.from, req.body?.to));
+  } catch (e) {
+    res.status(400).json({ error: (e as Error).message });
+  }
+});
+
+// --- automation: create a conversation seeded to run a template ---
+app.post("/api/projects/:projectId/automations/:templateId", (req, res) => {
+  const u = requireUser(req, res);
+  if (!u) return;
+  if (!ownProject(u, req.params.projectId))
+    return res.status(403).json({ error: "无权访问该项目" });
+  const tpl = AUTOMATIONS.find((t) => t.id === req.params.templateId);
+  if (!tpl) return res.status(404).json({ error: "未找到自动化模板" });
+  const c: Conversation = {
+    id: nanoid(8),
+    projectId: req.params.projectId,
+    ownerId: u.id,
+    title: tpl.name,
+    model: u.defaultModel,
+    skillIds: db.skills.map((s) => s.id),
+    pluginIds: PLUGINS.filter((p) => p.enabledByDefault).map((p) => p.id),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  db.conversations.push(c);
+  persist();
+  // the client navigates to this conversation and streams `prompt`
+  res.json({ conversation: c, prompt: tpl.prompt });
 });
 
 // --- chat (SSE streaming) ---
@@ -191,6 +363,10 @@ app.post("/api/conversations/:id/chat", async (req, res) => {
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
   const skills = db.skills.filter((s) => c.skillIds.includes(s.id));
+  const agent = c.agentId ? db.agents.find((a) => a.id === c.agentId) : undefined;
+  const pluginTools = PLUGINS.filter((p) => (c.pluginIds ?? []).includes(p.id)).flatMap(
+    (p) => p.tools
+  );
   const steps: StepBlock[] = [];
   let text = "";
 
@@ -200,6 +376,8 @@ app.post("/api/conversations/:id/chat", async (req, res) => {
       model: c.model,
       prompt,
       skills,
+      agentPrompt: agent?.systemPrompt,
+      pluginTools,
       resumeSessionId: c.sessionId,
     })) {
       if (ev.type === "delta") {

@@ -26,6 +26,10 @@ export interface Conversation {
   model: string;
   /** ids of skills enabled for this conversation */
   skillIds: string[];
+  /** optional agent persona driving this conversation */
+  agentId?: string;
+  /** ids of plugins (extra tools) enabled for this conversation */
+  pluginIds: string[];
   /** Agent SDK session id, for resuming multi-turn context */
   sessionId?: string;
   createdAt: number;
@@ -65,4 +69,37 @@ export interface ModelOption {
   id: string;
   label: string;
   description: string;
+}
+
+/** A higher-level persona: own system prompt + default model + a set of skills. */
+export interface Agent {
+  id: string;
+  name: string;
+  description: string;
+  systemPrompt: string;
+  model: string;
+  skillIds: string[];
+  /** built-in agents shipped with the platform cannot be deleted */
+  builtin?: boolean;
+  createdAt: number;
+}
+
+/** A toggleable capability that maps to one or more Agent SDK tools. */
+export interface Plugin {
+  id: string;
+  name: string;
+  description: string;
+  /** SDK tool names this plugin enables, e.g. ["WebSearch"] */
+  tools: string[];
+  /** plugins requiring network are off by default */
+  enabledByDefault: boolean;
+}
+
+/** A predefined automation that runs an agent with a fixed prompt. */
+export interface AutomationTemplate {
+  id: string;
+  group: string;
+  name: string;
+  description: string;
+  prompt: string;
 }

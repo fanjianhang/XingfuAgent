@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { nanoid } from "nanoid";
 import { getDB, persist, MODELS } from "./store.js";
 import { projectDir } from "./workspace.js";
-import type { User, Project, Conversation, Skill } from "./types.js";
+import type { User, Project, Conversation, Skill, Agent } from "./types.js";
 
 const now = Date.now();
 
@@ -16,6 +16,7 @@ db.users = [];
 db.projects = [];
 db.conversations = [];
 db.messages = [];
+db.agents = [];
 
 const xingfu = user("兴福龙", "审计部", true);
 const lisi = user("李四", "风控部");
@@ -48,6 +49,31 @@ const skills: Skill[] = [
 ];
 db.skills = skills;
 
+const agents: Agent[] = [
+  {
+    id: "audit-agent",
+    name: "审计智能体",
+    description: "面向审计场景：先检索工作区证据再给结论",
+    systemPrompt:
+      "你是资深审计智能体。任何结论都必须先在工作区检索证据并引用具体文件，给出客观、可追溯的分析。",
+    model: MODELS[1].id,
+    skillIds: ["audit-knowledge", "audit-analysis"],
+    builtin: true,
+    createdAt: now,
+  },
+  {
+    id: "general-agent",
+    name: "通用助理",
+    description: "通用问答与文件处理",
+    systemPrompt: "你是通用助理，基于工作区文件作答，简洁务实。",
+    model: MODELS[1].id,
+    skillIds: ["xingfu-assistant"],
+    builtin: true,
+    createdAt: now,
+  },
+];
+db.agents = agents;
+
 const proj: Project = {
   id: nanoid(8),
   ownerId: xingfu.id,
@@ -73,6 +99,7 @@ const conv: Conversation = {
   title: "帮我看下我开通了 ercp 吗",
   model: MODELS[1].id,
   skillIds: ["xingfu-assistant", "audit-knowledge", "audit-analysis"],
+  pluginIds: [],
   createdAt: now,
   updatedAt: now,
 };

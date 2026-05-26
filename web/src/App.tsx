@@ -4,9 +4,21 @@ import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { ChatView } from "./components/ChatView";
 import { AgentsView } from "./components/AgentsView";
+import { SkillsView } from "./components/SkillsView";
+import { PluginsView } from "./components/PluginsView";
+import { AutomationView } from "./components/AutomationView";
 import { AdminView } from "./components/AdminView";
 
-export type View = "chat" | "agents" | "admin" | "automation";
+export type View = "chat" | "agents" | "skills" | "plugins" | "admin" | "automation";
+
+const TITLES: Record<View, string> = {
+  chat: "新聊天",
+  agents: "智能体",
+  skills: "技能",
+  plugins: "插件",
+  admin: "用户管理",
+  automation: "自动化",
+};
 
 export function App() {
   const [meta, setMeta] = useState<Meta>();
@@ -16,8 +28,8 @@ export function App() {
   const [activeProject, setActiveProject] = useState<string>();
   const [view, setView] = useState<View>("chat");
   const [activeConv, setActiveConv] = useState<string>();
+  const [autoPrompt, setAutoPrompt] = useState<string>();
 
-  // bootstrap meta + users
   useEffect(() => {
     api.meta().then(setMeta);
     api.users().then((us) => {
@@ -27,7 +39,6 @@ export function App() {
     });
   }, []);
 
-  // load this user's projects on switch
   useEffect(() => {
     if (!user) return;
     setActiveConv(undefined);
@@ -39,6 +50,16 @@ export function App() {
 
   function switchUser(u: User) { setUserId(u.id); setUser(u); setView("chat"); }
   function refreshUsers() { api.users().then(setUsers); }
+  function reloadMeta() { return api.meta().then(setMeta); }
+
+  // triggered from the Automation page
+  async function runAutomation(templateId: string) {
+    if (!activeProject) return;
+    const { conversation, prompt } = await api.runAutomation(activeProject, templateId);
+    setActiveConv(conversation.id);
+    setAutoPrompt(prompt);
+    setView("chat");
+  }
 
   if (!meta || !user) return <div className="center-hint"><h1>加载中…</h1></div>;
 
@@ -61,7 +82,7 @@ export function App() {
       />
       <div className="main">
         <TopBar
-          title={view === "chat" ? "新聊天" : view === "agents" ? "智能体" : view === "admin" ? "用户管理" : "自动化"}
+          title={TITLES[view]}
           projectName={projects.find((p) => p.id === activeProject)?.name}
           user={user}
           users={users}
@@ -75,48 +96,24 @@ export function App() {
             user={user}
             projectId={activeProject}
             convId={activeConv}
+            autoPrompt={autoPrompt}
+            onAutoPromptConsumed={() => setAutoPrompt(undefined)}
             onConvCreated={(id) => setActiveConv(id)}
           />
         )}
-        {view === "agents" && <AgentsView meta={meta} />}
+        {view === "agents" && <AgentsView meta={meta} reloadMeta={reloadMeta} />}
+        {view === "skills" && <SkillsView meta={meta} reloadMeta={reloadMeta} />}
+        {view === "plugins" && <PluginsView meta={meta} />}
+        {view === "automation" && (
+          <AutomationView
+            meta={meta}
+            projectName={projects.find((p) => p.id === activeProject)?.name}
+            canRun={!!activeProject}
+            onRun={runAutomation}
+          />
+        )}
         {view === "admin" && <AdminView meta={meta} users={users} onChange={refreshUsers} />}
-        {view === "automation" && <AutomationView />}
       </div>
-    </div>
-  );
-}
-
-function AutomationView() {
-  const groups: { label: string; cards: { name: string; desc: string }[] }[] = [
-    { label: "Status reports", cards: [
-      { name: "Standup summary", desc: "为站会总结昨天的 git 活动，陈述需锚定到提交/PR/文件，保持便于快速浏览。" },
-      { name: "Weekly status", desc: "将本周的 PR、发布、事故和评审汇总成周报，不要虚构事件。" },
-    ]},
-    { label: "Release prep", cards: [
-      { name: "Release notes", desc: "根据已合并的 PR 起草每周发布说明，严格限定在该仓库本周历史记录内。" },
-      { name: "Pre-release check", desc: "打标签前核对变更日志、迁移、功能开关和测试。" },
-    ]},
-    { label: "Incidents & triage", cards: [
-      { name: "CI failure triage", desc: "检查 CI 失败，按可能的根因分组，并建议最小修复。" },
-    ]},
-  ];
-  return (
-    <div className="page">
-      <h2>自动化</h2>
-      <p style={{ color: "#9a9ca1" }}>当前 · 暂无自动化功能（原型展示）</p>
-      {groups.map((g) => (
-        <div key={g.label} style={{ marginTop: 24 }}>
-          <h4>{g.label}</h4>
-          <div className="card-grid">
-            {g.cards.map((c) => (
-              <div className="card" key={c.name} style={{ background: "#222428", color: "#e7e7e9", borderColor: "#33363b" }}>
-                <h4>{c.name}</h4>
-                <p style={{ color: "#aeb0b5" }}>{c.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
     </div>
   );
 }

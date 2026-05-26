@@ -58,8 +58,8 @@ export function Sidebar(props: {
         <span className="nav-icon">✎</span>新建聊天
       </button>
       {nav("◈", "智能体", "agents")}
-      {nav("▤", "技能", "agents")}
-      {nav("⊕", "插件", undefined, true)}
+      {nav("▤", "技能", "skills")}
+      {nav("⊕", "插件", "plugins")}
       {nav("◷", "自动化", "automation")}
       {nav("⚇", "用户管理", "admin")}
 
