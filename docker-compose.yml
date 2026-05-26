@@ -1,0 +1,17 @@
+services:
+  xingfuagent:
+    build: .
+    image: xingfuagent:latest
+    container_name: xingfuagent
+    restart: unless-stopped
+    ports:
+      - "80:8787"          # 浏览器访问 http://<ECS公网IP>/
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?需要在 .env 或环境变量中设置}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      PORT: 8787
+    volumes:
+      - xingfu-data:/app/server/data   # 持久化 db.json 与各项目工作区
+
+volumes:
+  xingfu-data:

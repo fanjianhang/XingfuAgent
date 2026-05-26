@@ -24,6 +24,58 @@ npm run dev          # 同时启动后端(8787) 与前端(5173)
 打开 http://localhost:5173 。右上角下拉可切换演示用户（**兴福龙** / **李四**），
 观察两者的项目与文件互不可见。
 
+## Docker 部署（阿里云 ECS / Ubuntu 24.04）
+
+单容器：前端构建为静态文件由后端 Express 同源伺服；首次启动自动 seed 演示数据；
+数据持久化在挂载卷 `/app/server/data`。
+
+> ⚠️ 容器内**必须**提供 `ANTHROPIC_API_KEY`（服务器无法使用本机 Claude 登录态）。
+> 如走自定义网关再加 `ANTHROPIC_BASE_URL`。
+
+### 方式 A：docker compose（推荐）
+
+```bash
+# ECS 上已装好 docker 与 compose 插件
+git clone <repo> && cd XingfuAgent
+echo "ANTHROPIC_API_KEY=sk-xxxx" > .env          # 必填
+echo "ANTHROPIC_BASE_URL=https://api.anthropic.com" >> .env   # 可选/自定义网关
+docker compose up -d --build
+```
+浏览器访问 `http://<ECS公网IP>/`（compose 默认把 80 映射到容器 8787）。
+> 记得在阿里云安全组放行 **80** 端口。
+
+### 方式 B：docker 命令
+
+```bash
+docker build -t xingfuagent:latest .
+docker run -d --name xingfuagent --restart unless-stopped \
+  -p 80:8787 \
+  -e ANTHROPIC_API_KEY=sk-xxxx \
+  -e ANTHROPIC_BASE_URL=https://api.anthropic.com \
+  -v xingfu-data:/app/server/data \
+  xingfuagent:latest
+```
+
+### 在 Mac 上构建、推送给 ECS
+
+```bash
+# 1) 本机构建为 linux/amd64（ECS 通常是 x86）
+docker build --platform linux/amd64 -t xingfuagent:latest .
+# 2) 导出镜像
+docker save xingfuagent:latest | gzip > xingfuagent.tar.gz
+# 3) 传到 ECS 并加载
+scp xingfuagent.tar.gz root@<ECS_IP>:/root/
+ssh root@<ECS_IP> "gunzip -c /root/xingfuagent.tar.gz | docker load"
+# 4) ECS 上 docker run（同方式 B）
+```
+（也可推送到阿里云 ACR 容器镜像服务，再在 ECS 上 `docker pull`。）
+
+### 重置演示数据
+
+```bash
+docker compose down -v        # 删除卷，下次启动重新 seed
+```
+
 ## 工作区隔离设计（重点）
 
 参考平台使用 `bwrap`(bubblewrap) 做 OS 级沙箱。本原型实现两层、按环境自适应：

@@ -12,6 +12,9 @@ import {
   renameFile,
 } from "./workspace.js";
 import { runAgent } from "./agent.js";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve, join } from "node:path";
+import { existsSync } from "node:fs";
 import type {
   Agent,
   Conversation,
@@ -409,7 +412,23 @@ app.post("/api/conversations/:id/chat", async (req, res) => {
   res.end();
 });
 
+// --- serve built frontend (production single-container) ---
+// server/dist/index.js -> ../../web/dist
+const WEB_DIST = resolve(dirname(fileURLToPath(import.meta.url)), "../../web/dist");
+if (existsSync(WEB_DIST)) {
+  app.use(express.static(WEB_DIST));
+  // SPA fallback for any non-/api route
+  app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(join(WEB_DIST, "index.html")));
+  console.log(`Serving frontend from ${WEB_DIST}`);
+}
+
 const PORT = Number(process.env.PORT ?? 8787);
 app.listen(PORT, () => {
   console.log(`XingfuAgent server on http://localhost:${PORT}  (isolation: ${isolationMode()})`);
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+    console.warn(
+      "⚠️  未检测到 ANTHROPIC_API_KEY —— 界面可正常浏览，但对话会报 “Not logged in”。\n" +
+      "    请用 -e ANTHROPIC_API_KEY=sk-... 启动容器（如需自定义网关再加 ANTHROPIC_BASE_URL）。"
+    );
+  }
 });
