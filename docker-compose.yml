@@ -7,8 +7,18 @@ services:
     ports:
       - "80:8787"          # 浏览器访问 http://<ECS公网IP>/
     environment:
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?需要在 .env 或环境变量中设置}
+      # 认证（二选一即可）：
+      #  - Anthropic 官方 API key：ANTHROPIC_API_KEY=sk-ant-...
+      #  - 第三方网关 Bearer token（如阿里灵积 DashScope-Anthropic）：ANTHROPIC_AUTH_TOKEN=sk-...
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_AUTH_TOKEN: ${ANTHROPIC_AUTH_TOKEN:-}
       ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      # 模型别名解析：opus/sonnet/haiku 会被映射到下面这三个具体模型
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      ANTHROPIC_DEFAULT_OPUS_MODEL: ${ANTHROPIC_DEFAULT_OPUS_MODEL:-}
+      ANTHROPIC_DEFAULT_SONNET_MODEL: ${ANTHROPIC_DEFAULT_SONNET_MODEL:-}
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: ${ANTHROPIC_DEFAULT_HAIKU_MODEL:-}
+      CLAUDE_CODE_SUBAGENT_MODEL: ${CLAUDE_CODE_SUBAGENT_MODEL:-}
       PORT: 8787
     volumes:
       - xingfu-data:/app/server/data   # 持久化 db.json 与各项目工作区

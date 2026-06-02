@@ -17,10 +17,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = resolve(__dirname, "../data");
 const DB_FILE = resolve(DATA_DIR, "db.json");
 
+// 使用别名 opus/sonnet/haiku，由 SDK 通过 ANTHROPIC_DEFAULT_*_MODEL 环境变量
+// 解析为具体后端模型（兼容 Anthropic 官方 API、阿里灵积 DashScope-Anthropic 网关等）。
 export const MODELS: ModelOption[] = [
-  { id: "claude-opus-4-7", label: "Opus", description: "最强能力，复杂分析任务" },
-  { id: "claude-sonnet-4-6", label: "Sonnet", description: "速度与质量平衡，默认推荐" },
-  { id: "claude-haiku-4-5-20251001", label: "Haiku", description: "轻量快速，简单问答" },
+  { id: "opus", label: "Opus", description: "最强能力，复杂分析任务" },
+  { id: "sonnet", label: "Sonnet", description: "速度与质量平衡，默认推荐" },
+  { id: "haiku", label: "Haiku", description: "轻量快速，简单问答" },
 ];
 
 /** Built-in plugins map to real Agent SDK tools (network tools are safe across
