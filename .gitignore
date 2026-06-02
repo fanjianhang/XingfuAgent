@@ -1,6 +1,70 @@
+# --- 依赖与构建产物 ---
 node_modules/
+**/node_modules/
 dist/
-server/data/
-.DS_Store
-*.log
+**/dist/
+build/
 *.tsbuildinfo
+
+# --- 运行时与数据 ---
+server/data/
+*.log
+logs/
+pids/
+*.pid
+*.seed
+
+# --- 环境变量与密钥 ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- IDE / 编辑器 ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cursor/
+
+# --- macOS 系统文件 ---
+.DS_Store
+**/.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# --- Windows ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- Linux ---
+.directory
+.Trash-*
+
+# --- 测试覆盖率 ---
+coverage/
+.nyc_output/
+
+# --- 包管理器 ---
+.npm/
+.yarn/
+.pnpm-store/
